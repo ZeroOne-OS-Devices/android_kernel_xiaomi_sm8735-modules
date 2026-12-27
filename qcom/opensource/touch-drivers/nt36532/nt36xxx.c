@@ -3229,7 +3229,7 @@ static void nvt_set_cur_value(int mode, int *value)
 {
 	int nvt_mode = mode;
 	int nvt_value = value[0];
-	NVT_LOG("mode:%d, value:%d, bTouchIsAwake:%d", nvt_mode, nvt_value,
+	NVT_DBG("mode:%d, value:%d, bTouchIsAwake:%d", nvt_mode, nvt_value,
 		bTouchIsAwake);
 
 	if (nvt_mode < Touch_Mode_NUM) {
@@ -4834,32 +4834,32 @@ static struct of_device_id nvt_match_table[] = {
 #ifdef CONFIG_PM
 static int nvt_pm_suspend(struct device *dev)
 {
-	NVT_LOG("++\n");
+	NVT_DBG("++\n");
 
 	if (device_may_wakeup(dev) && ts->gesture_command) {
-		NVT_LOG("enable touch irq wake\n");
+		NVT_DBG("enable touch irq wake\n");
 		enable_irq_wake(ts->client->irq);
 	}
 	ts->dev_pm_suspend = true;
 	reinit_completion(&ts->dev_pm_suspend_completion);
 
-	NVT_LOG("--\n");
+	NVT_DBG("--\n");
 
 	return 0;
 }
 
 static int nvt_pm_resume(struct device *dev)
 {
-	NVT_LOG("++\n");
+	NVT_DBG("++\n");
 
 	if (device_may_wakeup(dev) && ts->gesture_command) {
-		NVT_LOG("disable touch irq wake\n");
+		NVT_DBG("disable touch irq wake\n");
 		disable_irq_wake(ts->client->irq);
 	}
 	ts->dev_pm_suspend = false;
 	complete(&ts->dev_pm_suspend_completion);
 
-	NVT_LOG("--\n");
+	NVT_DBG("--\n");
 
 	return 0;
 }

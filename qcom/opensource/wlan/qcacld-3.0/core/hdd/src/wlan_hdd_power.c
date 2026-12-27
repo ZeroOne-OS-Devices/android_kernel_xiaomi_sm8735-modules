@@ -833,7 +833,8 @@ void hdd_enable_host_offloads(struct hdd_adapter *adapter,
 	vdev = hdd_objmgr_get_vdev_by_user(adapter->deflink,
 					   WLAN_OSIF_POWER_ID);
 	if (!vdev) {
-		hdd_err("vdev is NULL");
+		/* p2p and other interfaces have no vdev while they are down */
+		hdd_debug("vdev is NULL");
 		goto out;
 	}
 

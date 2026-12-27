@@ -97,7 +97,6 @@
 //---SPI driver info.---
 #define NVT_SPI_NAME "NVT-ts"
 
-#if NVT_DEBUG
 #define NVT_LOG(fmt, args...)                                                 \
 	do {                                                                  \
 		struct rtc_time tm;                                           \
@@ -106,24 +105,14 @@
 		ktime_get_real_ts64(&tv);                                     \
 		local_time = (u32)(tv.tv_sec - (sys_tz.tz_minuteswest * 60)); \
 		rtc_time64_to_tm(local_time, &tm);                            \
-		pr_err("[%02d:%02d:%02d.%03zu] [%s] %s %d: " fmt, tm.tm_hour, \
-		       tm.tm_min, tm.tm_sec, tv.tv_nsec / 1000000,            \
-		       NVT_SPI_NAME, __func__, __LINE__, ##args);             \
+		pr_info("[%02d:%02d:%02d.%03zu] [%s] %s %d: " fmt,            \
+			tm.tm_hour, tm.tm_min, tm.tm_sec,                     \
+			tv.tv_nsec / 1000000, NVT_SPI_NAME, __func__,         \
+			__LINE__, ##args);                                    \
 	} while (0)
-#else
-#define NVT_LOG(fmt, args...)                                                 \
-	do {                                                                  \
-		struct rtc_time tm;                                           \
-		struct timespec64 tv;                                         \
-		unsigned long local_time;                                     \
-		ktime_get_real_ts64(&tv);                                     \
-		local_time = (u32)(tv.tv_sec - (sys_tz.tz_minuteswest * 60)); \
-		rtc_time64_to_tm(local_time, &tm);                            \
-		pr_err("[%02d:%02d:%02d.%03zu] [%s] %s %d: " fmt, tm.tm_hour, \
-		       tm.tm_min, tm.tm_sec, tv.tv_nsec / 1000000,            \
-		       NVT_SPI_NAME, __func__, __LINE__, ##args);             \
-	} while (0)
-#endif
+/* For what happens on every touch mode change or suspend: off unless dynamic debug asks for it. */
+#define NVT_DBG(fmt, args...)                                                 \
+	pr_debug("[%s] %s %d: " fmt, NVT_SPI_NAME, __func__, __LINE__, ##args)
 #define NVT_ERR(fmt, args...)                                                 \
 	do {                                                                  \
 		struct rtc_time tm;                                           \

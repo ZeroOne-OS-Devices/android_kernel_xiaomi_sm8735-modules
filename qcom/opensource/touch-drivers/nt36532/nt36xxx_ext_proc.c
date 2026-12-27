@@ -754,7 +754,7 @@ int32_t nvt_set_extend_custom_cmd(uint8_t sub_cmd, int16_t value)
 		return -EBUSY;
 	}
 
-	NVT_LOG("++, cmd: 0xBF, sub_cmd: 0x%02X, value: %d\n", sub_cmd, value);
+	NVT_DBG("++, cmd: 0xBF, sub_cmd: 0x%02X, value: %d\n", sub_cmd, value);
 	//---set xdata index to EVENT BUF ADDR---
 	ret = nvt_set_page(ts->mmap->EVENT_BUF_ADDR | EVENT_MAP_HOST_CMD);
 	if (ret < 0) {
@@ -880,7 +880,7 @@ int32_t nvt_xm_htc_set_op_mode(int16_t op_mode)
 {
 	int32_t ret = 0;
 
-	NVT_LOG("++, set op_mode: %d\n", op_mode);
+	NVT_DBG("++, set op_mode: %d\n", op_mode);
 	ret = nvt_set_extend_custom_cmd(0x01, op_mode);
 	if (ret < 0) {
 		NVT_ERR("nvt_set_extend_custom_cmd fail! ret=%d\n", ret);
@@ -888,7 +888,7 @@ int32_t nvt_xm_htc_set_op_mode(int16_t op_mode)
 	}
 
 out:
-	NVT_LOG("--\n");
+	NVT_DBG("--\n");
 	return ret;
 }
 
@@ -2197,9 +2197,9 @@ int32_t nvt_xm_htc_set_report_rate(int16_t report_rate)
 {
 	int32_t ret = 0;
 
-	NVT_LOG("++\n");
+	NVT_DBG("++\n");
 
-	NVT_LOG("set report_rate: %d\n", report_rate);
+	NVT_DBG("set report_rate: %d\n", report_rate);
 	ret = nvt_set_extend_custom_cmd(0x0A, report_rate);
 	if (ret < 0) {
 		NVT_ERR("nvt_set_extend_custom_cmd fail! ret=%d\n", ret);
@@ -2208,7 +2208,7 @@ int32_t nvt_xm_htc_set_report_rate(int16_t report_rate)
 	ts->report_rate = report_rate;
 
 out:
-	NVT_LOG("--\n");
+	NVT_DBG("--\n");
 	return ret;
 }
 
@@ -4214,9 +4214,9 @@ int32_t nvt_xm_htc_set_idle_high_base_en(int16_t idle_high_base_en)
 {
 	int32_t ret = 0;
 
-	NVT_LOG("++\n");
+	NVT_DBG("++\n");
 
-	NVT_LOG("set idle_high_base_en: %d\n", idle_high_base_en);
+	NVT_DBG("set idle_high_base_en: %d\n", idle_high_base_en);
 	ret = nvt_set_extend_custom_cmd(0x1F, idle_high_base_en);
 	if (ret < 0) {
 		NVT_ERR("nvt_set_extend_custom_cmd fail! ret=%d\n", ret);
@@ -4224,7 +4224,7 @@ int32_t nvt_xm_htc_set_idle_high_base_en(int16_t idle_high_base_en)
 	}
 
 out:
-	NVT_LOG("--\n");
+	NVT_DBG("--\n");
 	return ret;
 }
 

@@ -406,6 +406,19 @@ cfg_ini_item_handler(void *context, const char *key, const char *value)
 		return QDF_STATUS_SUCCESS;
 	}
 
+	/*
+	 * ZeroLab: the config file is on /vendor, which this kernel does not
+	 * replace, and up to release 20261228 it turns 6 GHz off. Keep the
+	 * driver's defaults for these two: all bands, and 6 GHz scans with a
+	 * duty cycle. Newer releases have the same values in the file.
+	 */
+	if (qdf_str_eq(meta->name, "BandCapability") ||
+	    qdf_str_eq(meta->name, "scan_mode_6ghz")) {
+		cfg_nofl_info("6 GHz: ignored %s=%s from the config file",
+			      meta->name, value);
+		return QDF_STATUS_SUCCESS;
+	}
+
 	QDF_BUG(meta->item_handler);
 	if (!meta->item_handler)
 		return QDF_STATUS_SUCCESS;

@@ -1,10 +1,10 @@
 ifeq ($(RELEASE_PACKAGE),1)
-EXTRA_CFLAGS+=-DRELEASE_PACKAGE
+ccflags-y+=-DRELEASE_PACKAGE
 endif
 LBITS ?= $(shell getconf LONG_BIT)
 ifeq ($(LBITS),64)
 CCFLAGS += -m64
-EXTRA_CFLAGS+=-DSYSTEM_IS_64
+ccflags-y+=-DSYSTEM_IS_64
 else
 CCFLAGS += -m32
 endif
@@ -39,8 +39,6 @@ KERNEL_SRC ?= /lib/modules/$(shell uname -r)/build
 
 KBUILD_OPTIONS := RMNET_CORE_ROOT=$(PWD)
 KBUILD_OPTIONS += MODNAME?=rmnet_core
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS=$(M)/../../datarmnet-ext/mem/Module.symvers
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS+=$(M)/../../dataipa/drivers/platform/msm/Module.symvers
 
 all:
 	$(MAKE) -C $(KERNEL_SRC) M=$(M) modules $(KBUILD_OPTIONS)

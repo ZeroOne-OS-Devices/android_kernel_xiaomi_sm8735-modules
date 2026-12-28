@@ -75,7 +75,7 @@ static struct device_attribute *attrs[] = {
 };
 
 static ssize_t diag_sysfs_data_show(struct file *data_file,
-		struct kobject *kobj, struct bin_attribute *attributes,
+		struct kobject *kobj, const struct bin_attribute *attributes,
 		char *buf, loff_t pos, size_t count);
 
 static struct bin_attribute bin_attr = {
@@ -278,7 +278,7 @@ exit:
 }
 
 static ssize_t diag_sysfs_data_show(struct file *data_file,
-		struct kobject *kobj, struct bin_attribute *attributes,
+		struct kobject *kobj, const struct bin_attribute *attributes,
 		char *buf, loff_t pos, size_t count)
 {
 	int retval;

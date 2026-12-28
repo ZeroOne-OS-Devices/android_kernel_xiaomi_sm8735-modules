@@ -19,6 +19,7 @@
  * goes to zero indicating no more pending events.
  */
 
+#include <linux/qcom-dma-fence.h>
 #include <linux/slab.h>
 #include <linux/dma-fence-array.h>
 
@@ -205,7 +206,7 @@ static void syncobj_timer(struct timer_list *t)
 					&fence->flags);
 			const char *str = NULL;
 
-			if (fence->ops->signaled && fence->ops->signaled(fence))
+			if (qcom_dma_fence_ops_signaled(fence))
 				retired = true;
 
 			if (!retired)
@@ -251,7 +252,7 @@ static bool drawobj_sync_expire(struct kgsl_device *device,
 	 * for dispatch
 	 */
 	if (!kgsl_drawobj_events_pending(event->syncobj)) {
-		del_timer(&syncobj->timer);
+		timer_delete(&syncobj->timer);
 
 		if (device->ftbl->drawctxt_sched)
 			device->ftbl->drawctxt_sched(device,
@@ -308,7 +309,7 @@ static void trace_syncpoint_timeline_fence(struct kgsl_drawobj_sync *syncobj,
 		char fence_name[KGSL_FENCE_NAME_LEN];
 
 		snprintf(fence_name, sizeof(fence_name), "%s:%llu",
-			fences[i]->ops->get_timeline_name(fences[i]),
+			qcom_dma_fence_timeline_name(fences[i]),
 			fences[i]->seqno);
 		if (expire) {
 			trace_syncpoint_fence_expire(syncobj, fence_name);
@@ -344,7 +345,7 @@ static void syncobj_destroy(struct kgsl_drawobj *drawobj)
 	unsigned int i;
 
 	/* Zap the canary timer */
-	del_timer_sync(&syncobj->timer);
+	timer_delete_sync(&syncobj->timer);
 
 	/*
 	 * Clear all pending events - this will render any subsequent async

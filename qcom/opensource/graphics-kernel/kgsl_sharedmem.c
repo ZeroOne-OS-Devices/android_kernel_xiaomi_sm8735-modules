@@ -1147,7 +1147,7 @@ static int kgsl_alloc_secure(int *page_size, struct page **pages,
 	kgsl_zero_page(page, order, dev);
 
 	for (j = 0; j < (*page_size >> PAGE_SHIFT); j++) {
-		pages[pcount] = nth_page(page, j);
+		pages[pcount] = ((page) + (j));
 		pcount++;
 	}
 
@@ -1212,7 +1212,7 @@ static int kgsl_memdesc_file_setup(struct kgsl_memdesc *memdesc)
 		return 0;
 
 	memdesc->shmem_filp = shmem_file_setup("kgsl-3d0", memdesc->size,
-			VM_NORESERVE);
+			mk_vma_flags(VMA_NORESERVE_BIT));
 	if (IS_ERR(memdesc->shmem_filp)) {
 		ret = PTR_ERR(memdesc->shmem_filp);
 		memdesc->shmem_filp = NULL;
@@ -1360,7 +1360,7 @@ void kgsl_zero_page(struct page *p, unsigned int order,
 	int i;
 
 	for (i = 0; i < (1 << order); i++) {
-		struct page *page = nth_page(p, i);
+		struct page *page = ((p) + (i));
 
 		clear_highpage(page);
 	}
@@ -1545,7 +1545,7 @@ static void kgsl_free_pages_from_sgt(struct kgsl_memdesc *memdesc)
 
 		while (j < (sg->length/PAGE_SIZE)) {
 			count = 1 << compound_order(p);
-			next = nth_page(p, count);
+			next = ((p) + (count));
 			kgsl_free_page(memdesc, p);
 
 			p = next;

@@ -151,6 +151,12 @@ void osif_vdev_sync_assert_trans_protected(struct net_device *net_dev);
 #define osif_vdev_sync_op_start(net_dev, out_vdev_sync) \
 	__osif_vdev_sync_op_start(net_dev, out_vdev_sync, __func__)
 
+/* The same for the cfg80211 ops that hand over a wireless_dev */
+#define osif_vdev_sync_wdev_op_start(wdev, out_vdev_sync) \
+	((wdev)->netdev ? \
+	 __osif_vdev_sync_op_start((wdev)->netdev, out_vdev_sync, __func__) : \
+	 -EOPNOTSUPP)
+
 qdf_must_check int
 __osif_vdev_sync_op_start(struct net_device *net_dev,
 			  struct osif_vdev_sync **out_vdev_sync,

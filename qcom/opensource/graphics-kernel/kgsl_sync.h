@@ -135,6 +135,8 @@ bool kgsl_is_hw_fence(struct dma_fence *fence);
 
 void kgsl_get_fence_name(struct dma_fence *f, char *name, u32 max_size);
 
+void kgsl_fence_timeline_value_str(struct dma_fence *fence, char *str, int size);
+
 #else
 static inline int kgsl_add_fence_event(struct kgsl_device *device,
 	u32 context_id, u32 timestamp, void __user *data, int len,

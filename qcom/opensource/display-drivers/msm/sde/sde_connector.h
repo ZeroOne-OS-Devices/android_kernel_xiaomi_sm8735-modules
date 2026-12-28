@@ -109,7 +109,7 @@ struct sde_connector_ops {
 	 * Returns: Validity status for specified mode
 	 */
 	enum drm_mode_status (*mode_valid)(struct drm_connector *connector,
-			struct drm_display_mode *mode,
+			const struct drm_display_mode *mode,
 			void *display,
 			const struct msm_resource_caps_info *avail_res);
 
@@ -347,7 +347,7 @@ struct sde_connector_ops {
 	 */
 	int (*atomic_check)(struct drm_connector *connector,
 			void *display,
-			struct drm_atomic_state *state);
+			struct drm_atomic_commit *state);
 
 	/**
 	 * pre_destroy - handle pre destroy operations for the connector
@@ -1082,7 +1082,7 @@ static inline void sde_connector_get_dnsc_blur_io_res(struct drm_connector_state
  * Returns: Zero on success
  */
 int sde_connector_set_property_for_commit(struct drm_connector *connector,
-		struct drm_atomic_state *atomic_state,
+		struct drm_atomic_commit *atomic_state,
 		uint32_t property_idx, uint64_t value);
 
 /**

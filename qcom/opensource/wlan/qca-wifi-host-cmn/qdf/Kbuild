@@ -39,7 +39,7 @@ inc_file := $(obj)/$(DEPTH)/qdf_inc_opts
 inc_var := $(shell echo $(INCS) > $(inc_file))
 var := "@$(inc_file)"
 
-EXTRA_CFLAGS+= $(var) $(COPTS) -Wno-unused-function
+ccflags-y+= $(var) $(COPTS) -Wno-unused-function
 
 ifeq ($(QCA_GCC13_0_SUPPORT), 1)
 ccflags-y+= -Wno-enum-conversion
@@ -126,7 +126,7 @@ endif
 qdf-objs += $(qal-objs)
 
 ifeq ($(BUILD_ADF_NET_IOCTL),1)
-EXTRA_CFLAGS+= -DADF_NET_IOCTL_SUPPORT
+ccflags-y+= -DADF_NET_IOCTL_SUPPORT
 #adf-objs += os/linux/adf_os_netlink_pvt.o \
 #    net/linux/adf_net_event.o  \
 #    net/linux/adf_net_wext.o    \
@@ -157,7 +157,7 @@ ifeq ($(strip ${QCA_PARTNER_MAKE_F_SUPPORT}),1)
 all: qdf.ko
 
 qdf.mod.o: qdf.mod.c
-	${CC} -c -o $@ ${EXTRA_CFLAGS} ${MOD_CFLAGS} $<
+	${CC} -c -o $@ ${ccflags-y} ${MOD_CFLAGS} $<
 
 adf.o: ${adf-objs}
 	$(LD) -m elf32btsmip -r -o adf.o $(adf-objs)
@@ -167,5 +167,5 @@ qdf.ko: qdf.o qdf.mod.o
 	$(LD) $(LDOPTS) -o qdf.ko qdf.o qdf.mod.o
 
 %.o: %.c
-	${CC} -c -o $@ ${EXTRA_CFLAGS} $<
+	${CC} -c -o $@ ${ccflags-y} $<
 endif

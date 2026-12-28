@@ -3,6 +3,7 @@
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  */
 
+#include <linux/qcom-dma-fence.h>
 #include "cam_sync_dma_fence.h"
 #include "cam_sync_util.h"
 #include "cam_mem_mgr_api.h"
@@ -57,7 +58,7 @@ void __cam_dma_fence_free(struct dma_fence *fence)
 	CAM_DBG(CAM_DMA_FENCE,
 		"Free memory for dma fence context: %llu seqno: %llu",
 		fence->context, fence->seqno);
-	CAM_MEM_FREE(fence->lock);
+	CAM_MEM_FREE(dma_fence_spinlock(fence));
 	CAM_MEM_FREE(fence);
 }
 
@@ -336,7 +337,7 @@ static struct dma_fence *cam_dma_fence_get_fence_from_sync_file(
 		goto end;
 	}
 
-	__cam_dma_fence_init_row(dma_fence->ops->get_driver_name(dma_fence),
+	__cam_dma_fence_init_row(qcom_dma_fence_driver_name(dma_fence),
 		dma_fence, fd, idx, true);
 	*dma_fence_row_idx = idx;
 	CAM_DBG(CAM_DMA_FENCE,
@@ -481,7 +482,7 @@ static int __cam_dma_fence_signal_fence(
 	int rc;
 	bool fence_signaled = false;
 
-	spin_lock_bh(dma_fence->lock);
+	spin_lock_bh(dma_fence_spinlock(dma_fence));
 	fence_signaled = dma_fence_is_signaled_locked(dma_fence);
 	if (fence_signaled) {
 		rc = -EPERM;
@@ -494,10 +495,11 @@ static int __cam_dma_fence_signal_fence(
 	if (status)
 		dma_fence_set_error(dma_fence, status);
 
-	rc = dma_fence_signal_locked(dma_fence);
+	dma_fence_signal_locked(dma_fence);
+	rc = 0;
 
 end:
-	spin_unlock_bh(dma_fence->lock);
+	spin_unlock_bh(dma_fence_spinlock(dma_fence));
 	return rc;
 }
 

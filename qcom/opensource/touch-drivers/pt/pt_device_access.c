@@ -3782,7 +3782,7 @@ static DEVICE_ATTR(cmcp_threshold_loading, 0200,
  *   count    - size of data in buffer
  ******************************************************************************/
 static ssize_t pt_cmcp_threshold_data_write(struct file *filp,
-		struct kobject *kobj, struct bin_attribute *bin_attr,
+		struct kobject *kobj, const struct bin_attribute *bin_attr,
 		char *buf, loff_t offset, size_t count)
 {
 	struct device *dev = container_of(kobj, struct device, kobj);

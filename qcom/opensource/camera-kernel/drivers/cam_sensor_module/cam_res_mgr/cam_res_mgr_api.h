@@ -6,6 +6,7 @@
 #ifndef __CAM_RES_MGR_API_H__
 #define __CAM_RES_MGR_API_H__
 
+#include <linux/devm_gpio_compat.h>
 #include <linux/leds.h>
 
 /**

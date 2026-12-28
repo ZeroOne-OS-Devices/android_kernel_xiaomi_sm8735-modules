@@ -25,6 +25,7 @@
 
 /* Include Files */
 
+#include <linux/hex.h>
 #include "qdf_str.h"
 #include <wlan_hdd_includes.h>
 #include <wlan_hdd_wowl.h>

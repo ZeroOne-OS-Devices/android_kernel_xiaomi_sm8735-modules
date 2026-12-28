@@ -5,6 +5,7 @@
  */
 
 #include <dt-bindings/soc/qcom,ipcc.h>
+#include <linux/qcom-dma-fence.h>
 #include <linux/file.h>
 #include <linux/slab.h>
 #include <linux/sync_file.h>
@@ -693,8 +694,6 @@ static const struct dma_fence_ops kgsl_sync_fence_ops = {
 	.wait = dma_fence_default_wait,
 	.release = kgsl_sync_fence_release,
 
-	.fence_value_str = kgsl_sync_fence_value_str,
-	.timeline_value_str = kgsl_sync_timeline_value_str,
 };
 
 static void kgsl_sync_fence_callback(struct dma_fence *fence,
@@ -745,15 +744,30 @@ static void kgsl_count_hw_fences(struct kgsl_drawobj_sync_event *event, struct d
 		syncobj->flags |= KGSL_SYNCOBJ_SW;
 }
 
+/* The fence core no longer asks for these strings: only our own fences have them */
+static bool is_kgsl_sync_fence(struct dma_fence *fence)
+{
+	return rcu_access_pointer(fence->ops) == &kgsl_sync_fence_ops;
+}
+
+void kgsl_fence_timeline_value_str(struct dma_fence *fence, char *str, int size)
+{
+	if (is_kgsl_sync_fence(fence))
+		kgsl_sync_timeline_value_str(fence, str, size);
+}
+
 void kgsl_get_fence_name(struct dma_fence *f, char *name, u32 max_size)
 {
-	int len = scnprintf(name, max_size, "%s %s", f->ops->get_driver_name(f),
-			f->ops->get_timeline_name(f));
+	int len;
 
-	if (f->ops->fence_value_str) {
-		len += scnprintf(name + len, max_size - len, ": ");
-		f->ops->fence_value_str(f, name + len, max_size - len);
-	}
+	len = scnprintf(name, max_size, "%s %s", qcom_dma_fence_driver_name(f),
+			qcom_dma_fence_timeline_name(f));
+
+	len += scnprintf(name + len, max_size - len, ": ");
+	if (is_kgsl_sync_fence(f))
+		kgsl_sync_fence_value_str(f, name + len, max_size - len);
+	else
+		scnprintf(name + len, max_size - len, "%llu", f->seqno);
 
 }
 void kgsl_get_fence_info(struct kgsl_drawobj_sync_event *event)
@@ -1184,7 +1198,7 @@ static const char *kgsl_syncsource_driver_name(struct dma_fence *fence)
 	return "kgsl-syncsource-timeline";
 }
 
-static void kgsl_syncsource_fence_value_str(struct dma_fence *fence,
+static void __maybe_unused kgsl_syncsource_fence_value_str(struct dma_fence *fence,
 						char *str, int size)
 {
 	/*
@@ -1201,6 +1215,5 @@ static const struct dma_fence_ops kgsl_syncsource_fence_ops = {
 	.wait = dma_fence_default_wait,
 	.release = kgsl_syncsource_fence_release,
 
-	.fence_value_str = kgsl_syncsource_fence_value_str,
 };
 

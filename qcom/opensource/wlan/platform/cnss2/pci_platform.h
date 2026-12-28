@@ -242,11 +242,6 @@ void cnss_pci_update_drv_supported(struct cnss_pci_data *pci_priv)
 	pci_priv->drv_supported = false;
 }
 
-int cnss_pci_get_link_status(struct cnss_pci_data *pci_priv)
-{
-	return 0;
-}
-
 static inline void
 cnss_pci_init_warm_reset_params(struct cnss_pci_data *pci_priv)
 {
@@ -280,5 +275,12 @@ static inline bool cnss_pci_get_drv_supported(struct cnss_pci_data *pci_priv)
  *
  * Return: true for sync mode, false for unsync mode
  */
+#if IS_ENABLED(CONFIG_PCI_MSM)
 bool cnss_pci_is_sync_probe(void);
+#else
+static inline bool cnss_pci_is_sync_probe(void)
+{
+	return false;
+}
+#endif
 #endif /* _CNSS_PCI_PLATFORM_H*/

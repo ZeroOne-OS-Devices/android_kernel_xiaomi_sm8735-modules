@@ -4,6 +4,7 @@
  * Copyright (c) 2016-2021, The Linux Foundation. All rights reserved.
  */
 
+#include <drm/drm_print.h>
 #include "msm_prop.h"
 
 void msm_property_init(struct msm_property_info *info,

@@ -2174,7 +2174,7 @@ static int upgrade_ttconfig_from_platform(struct device *dev)
  *   count    - size of data in buffer
  ******************************************************************************/
 static ssize_t pt_config_data_write(struct file *filp,
-		struct kobject *kobj, struct bin_attribute *bin_attr,
+		struct kobject *kobj, const struct bin_attribute *bin_attr,
 		char *buf, loff_t offset, size_t count)
 {
 	struct device *dev = container_of(kobj, struct device, kobj);
@@ -4069,7 +4069,7 @@ static DEVICE_ATTR(update_fw, 0200, NULL, pt_update_fw_store);
  *   count    - size of data in buffer
  ******************************************************************************/
 static ssize_t pt_pip2_file_read_show(struct file *filp,
-		struct kobject *kobj, struct bin_attribute *bin_attr,
+		struct kobject *kobj, const struct bin_attribute *bin_attr,
 		char *buf, loff_t offset, size_t count)
 {
 	struct device *dev = container_of(kobj, struct device, kobj);
@@ -4328,7 +4328,7 @@ exit:
  *   count    - size of data in buffer
  ******************************************************************************/
 static ssize_t pt_pip2_file_read_store(struct file *filp,
-		struct kobject *kobj, struct bin_attribute *bin_attr,
+		struct kobject *kobj, const struct bin_attribute *bin_attr,
 		char *buf, loff_t offset, size_t count)
 {
 	int rc = 0;

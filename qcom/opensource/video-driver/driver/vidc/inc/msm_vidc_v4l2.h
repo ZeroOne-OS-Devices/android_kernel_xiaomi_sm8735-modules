@@ -66,7 +66,7 @@ int msm_v4l2_enum_framesizes(struct file *file, void *fh,
 int msm_v4l2_enum_frameintervals(struct file *file, void *fh,
 				 struct v4l2_frmivalenum *fival);
 int msm_v4l2_queryctrl(struct file *file, void *fh,
-		       struct v4l2_queryctrl *ctrl);
+		       struct v4l2_query_ext_ctrl *ctrl);
 int msm_v4l2_querymenu(struct file *file, void *fh,
 		       struct v4l2_querymenu *qmenu);
 unsigned int msm_v4l2_poll(struct file *filp,

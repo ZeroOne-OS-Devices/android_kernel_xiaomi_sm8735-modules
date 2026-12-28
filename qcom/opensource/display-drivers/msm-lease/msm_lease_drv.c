@@ -86,6 +86,7 @@
  * IN THE SOFTWARE.
  */
 
+#include <drm/drm_print.h>
 #include <linux/of_address.h>
 #include <linux/kthread.h>
 #include <linux/kobject.h>
@@ -424,7 +425,7 @@ end:
 static int msm_lease_lastclose(struct msm_lease *lease)
 {
 	struct drm_modeset_acquire_ctx ctx;
-	struct drm_atomic_state *state;
+	struct drm_atomic_commit *state;
 	struct drm_crtc *crtc;
 	struct drm_crtc_state *crtc_state;
 	struct drm_connector *connector;
@@ -434,7 +435,7 @@ static int msm_lease_lastclose(struct msm_lease *lease)
 	struct drm_plane_state *plane_state;
 	int ret;
 
-	state = drm_atomic_state_alloc(lease->drm_dev);
+	state = drm_atomic_commit_alloc(lease->drm_dev);
 	if (!state)
 		return -ENOMEM;
 
@@ -497,12 +498,12 @@ retry:
 	ret = drm_atomic_commit(state);
 end:
 	if (ret == -EDEADLK) {
-		drm_atomic_state_clear(state);
+		drm_atomic_commit_clear(state);
 		drm_modeset_backoff(&ctx);
 		goto retry;
 	}
 
-	drm_atomic_state_put(state);
+	drm_atomic_commit_put(state);
 	drm_modeset_drop_locks(&ctx);
 	drm_modeset_acquire_fini(&ctx);
 

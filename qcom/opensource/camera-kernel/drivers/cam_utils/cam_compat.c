@@ -727,7 +727,7 @@ long cam_dma_buf_set_name(struct dma_buf *dmabuf, const char *name)
 {
 	long ret = 0;
 
-	ret = dma_buf_set_name(dmabuf, name);
+	/* The name is only for debugfs, and 7.3 keeps the setter to itself */
 
 	return ret;
 }

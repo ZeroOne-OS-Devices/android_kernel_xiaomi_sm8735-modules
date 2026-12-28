@@ -19,6 +19,7 @@
 
 #define pr_fmt(fmt)	"[drm:%s:%d] " fmt, __func__, __LINE__
 
+#include <drm/drm_print.h>
 #include <linux/vmalloc.h>
 #include <linux/debugfs.h>
 #include <linux/dma-buf.h>
@@ -3143,7 +3144,7 @@ exit:
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 static int sde_plane_atomic_check(struct drm_plane *plane,
-		struct drm_atomic_state *atomic_state)
+		struct drm_atomic_commit *atomic_state)
 {
 	struct drm_plane_state *state = NULL;
 
@@ -4036,7 +4037,7 @@ static void sde_plane_atomic_update(struct drm_plane *plane,
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
 static void sde_plane_atomic_update(struct drm_plane *plane,
-				struct drm_atomic_state *atomic_state)
+				struct drm_atomic_commit *atomic_state)
 {
 	struct drm_plane_state *old_state = drm_atomic_get_old_plane_state(atomic_state, plane);
 

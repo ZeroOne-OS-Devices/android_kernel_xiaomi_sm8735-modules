@@ -19,6 +19,7 @@
 
 #define pr_fmt(fmt)	"[drm:%s:%d] " fmt, __func__, __LINE__
 
+#include <drm/drm_print.h>
 #include <drm/drm_crtc.h>
 #include <drm/drm_fixed.h>
 #include <drm/drm_panel.h>
@@ -718,7 +719,7 @@ end:
 }
 
 static int sde_kms_prepare_secure_transition(struct msm_kms *kms,
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	struct drm_crtc *crtc;
 	struct drm_crtc_state *old_crtc_state;
@@ -1077,7 +1078,7 @@ static int _sde_kms_get_blank(struct drm_crtc_state *crtc_state,
 	return blank;
 }
 
-static void _sde_kms_drm_check_dpms(struct drm_atomic_state *old_state,
+static void _sde_kms_drm_check_dpms(struct drm_atomic_commit *old_state,
 			bool is_pre_commit)
 {
 	struct panel_event_notification notification;
@@ -1111,7 +1112,7 @@ static void _sde_kms_drm_check_dpms(struct drm_atomic_state *old_state,
 		mi_sde_connector_state_get_mi_mode_info(connector->state, &new_mode_info);
 #endif
 		if (old_conn_state->crtc) {
-			old_crtc_state = drm_atomic_get_existing_crtc_state(
+			old_crtc_state = drm_atomic_get_old_crtc_state(
 					old_state, old_conn_state->crtc);
 
 			old_fps = drm_mode_vrefresh(&old_crtc_state->mode);
@@ -1205,7 +1206,7 @@ static void _sde_kms_drm_check_dpms(struct drm_atomic_state *old_state,
 }
 
 static struct drm_crtc *sde_kms_vm_get_vm_crtc(
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	int i;
 	enum sde_crtc_vm_req vm_req = VM_REQ_NONE;
@@ -1288,7 +1289,7 @@ static void _sde_kms_remove_pm_qos_irq_request(struct sde_kms *sde_kms, const cp
 }
 
 int sde_kms_vm_primary_prepare_commit(struct sde_kms *sde_kms,
-				      struct drm_atomic_state *state)
+				      struct drm_atomic_commit *state)
 {
 	struct drm_device *ddev;
 	struct drm_crtc *crtc;
@@ -1381,7 +1382,7 @@ void sde_kms_vm_set_sid(struct sde_kms *sde_kms, u32 vm)
 }
 
 int sde_kms_vm_trusted_prepare_commit(struct sde_kms *sde_kms,
-					   struct drm_atomic_state *state)
+					   struct drm_atomic_commit *state)
 {
 	struct drm_crtc *crtc;
 	struct drm_crtc_state *new_cstate;
@@ -1413,7 +1414,7 @@ int sde_kms_vm_trusted_prepare_commit(struct sde_kms *sde_kms,
 extern int kp_active_mode(void);
 extern bool kp_frame_boost_enabled(void);
 static void sde_kms_prepare_commit(struct msm_kms *kms,
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	struct sde_kms *sde_kms;
 	struct msm_drm_private *priv;
@@ -1491,7 +1492,7 @@ end:
 }
 
 static void sde_kms_commit(struct msm_kms *kms,
-		struct drm_atomic_state *old_state)
+		struct drm_atomic_commit *old_state)
 {
 	struct sde_kms *sde_kms;
 	struct drm_crtc *crtc;
@@ -1630,7 +1631,7 @@ static void sde_kms_vm_force_disable_idle_pc(struct sde_kms *sde_kms, enum sde_c
 }
 
 int sde_kms_vm_pre_release(struct sde_kms *sde_kms,
-	struct drm_atomic_state *state, bool is_primary)
+	struct drm_atomic_commit *state, bool is_primary)
 {
 	struct drm_crtc *crtc;
 	struct drm_encoder *encoder;
@@ -1676,7 +1677,7 @@ int sde_kms_vm_pre_release(struct sde_kms *sde_kms,
 }
 
 int sde_kms_vm_trusted_post_commit(struct sde_kms *sde_kms,
-	struct drm_atomic_state *state)
+	struct drm_atomic_commit *state)
 {
 	struct sde_vm_ops *vm_ops;
 	struct drm_crtc *crtc;
@@ -1714,7 +1715,7 @@ int sde_kms_vm_trusted_post_commit(struct sde_kms *sde_kms,
 }
 
 int sde_kms_vm_primary_post_commit(struct sde_kms *sde_kms,
-	struct drm_atomic_state *state)
+	struct drm_atomic_commit *state)
 {
 	struct sde_vm_ops *vm_ops;
 	struct sde_crtc_state *cstate;
@@ -1784,7 +1785,7 @@ exit:
 }
 
 static void sde_kms_complete_commit(struct msm_kms *kms,
-		struct drm_atomic_state *old_state)
+		struct drm_atomic_commit *old_state)
 {
 	struct sde_kms *sde_kms;
 	struct msm_drm_private *priv;
@@ -1934,7 +1935,7 @@ static void sde_kms_wait_for_commit_done(struct msm_kms *kms,
 }
 
 static void sde_kms_prepare_fence(struct msm_kms *kms,
-		struct drm_atomic_state *old_state)
+		struct drm_atomic_commit *old_state)
 {
 	struct drm_crtc *crtc;
 	struct drm_crtc_state *old_crtc_state;
@@ -3011,7 +3012,7 @@ static void sde_kms_destroy(struct msm_kms *kms)
 	kfree(sde_kms);
 }
 
-static void sde_kms_helper_clear_dim_layers(struct drm_atomic_state *state, struct drm_crtc *crtc)
+static void sde_kms_helper_clear_dim_layers(struct drm_atomic_commit *state, struct drm_crtc *crtc)
 {
 	struct drm_crtc_state *crtc_state = NULL;
 	struct sde_crtc_state *c_state;
@@ -3029,7 +3030,7 @@ static void sde_kms_helper_clear_dim_layers(struct drm_atomic_state *state, stru
 }
 
 static int sde_kms_set_crtc_for_conn(struct drm_device *dev,
-		struct drm_encoder *enc, struct drm_atomic_state *state)
+		struct drm_encoder *enc, struct drm_atomic_commit *state)
 {
 	struct drm_connector *conn = NULL;
 	struct drm_connector *tmp_conn = NULL;
@@ -3079,7 +3080,7 @@ static int sde_kms_set_crtc_for_conn(struct drm_device *dev,
 }
 
 static void _sde_kms_plane_force_remove(struct drm_plane *plane,
-			struct drm_atomic_state *state)
+			struct drm_atomic_commit *state)
 {
 	struct drm_plane_state *plane_state;
 	int ret = 0;
@@ -3105,7 +3106,7 @@ static void _sde_kms_plane_force_remove(struct drm_plane *plane,
 }
 
 static int _sde_kms_connector_add_refcount(struct sde_kms *sde_kms,
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	struct drm_device *dev = sde_kms->dev;
 	struct drm_connector *conn;
@@ -3137,7 +3138,7 @@ static int _sde_kms_connector_add_refcount(struct sde_kms *sde_kms,
 }
 
 static int _sde_kms_remove_fbs(struct sde_kms *sde_kms, struct drm_file *file,
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	struct drm_device *dev = sde_kms->dev;
 	struct drm_framebuffer *fb, *tfb;
@@ -3229,7 +3230,7 @@ static void sde_kms_preclose(struct msm_kms *kms, struct drm_file *file)
 	struct drm_device *dev = sde_kms->dev;
 	struct msm_drm_private *priv = dev->dev_private;
 	unsigned int i;
-	struct drm_atomic_state *state = NULL;
+	struct drm_atomic_commit *state = NULL;
 	struct drm_modeset_acquire_ctx ctx;
 	int ret = 0;
 
@@ -3247,7 +3248,7 @@ retry:
 		goto end;
 	}
 
-	state = drm_atomic_state_alloc(dev);
+	state = drm_atomic_commit_alloc(dev);
 	if (!state) {
 		ret = -ENOMEM;
 		goto end;
@@ -3259,13 +3260,13 @@ retry:
 		ret = _sde_kms_remove_fbs(sde_kms, file, state);
 		if (ret != -EDEADLK && ret != -ERESTARTSYS)
 			break;
-		drm_atomic_state_clear(state);
+		drm_atomic_commit_clear(state);
 		drm_modeset_backoff(&ctx);
 	}
 
 end:
 	if (state)
-		drm_atomic_state_put(state);
+		drm_atomic_commit_put(state);
 
 	SDE_DEBUG("sde preclose done, ret:%d\n", ret);
 	drm_modeset_drop_locks(&ctx);
@@ -3273,7 +3274,7 @@ end:
 }
 
 static int _sde_kms_helper_reset_custom_properties(struct sde_kms *sde_kms,
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	struct drm_device *dev = sde_kms->dev;
 	struct drm_plane *plane;
@@ -3346,7 +3347,7 @@ static void sde_kms_lastclose(struct msm_kms *kms)
 {
 	struct sde_kms *sde_kms;
 	struct drm_device *dev;
-	struct drm_atomic_state *state;
+	struct drm_atomic_commit *state;
 	struct drm_modeset_acquire_ctx ctx;
 	int ret;
 
@@ -3360,7 +3361,7 @@ static void sde_kms_lastclose(struct msm_kms *kms)
 
 	drm_modeset_acquire_init(&ctx, 0);
 
-	state = drm_atomic_state_alloc(dev);
+	state = drm_atomic_commit_alloc(dev);
 	if (!state) {
 		ret = -ENOMEM;
 		goto out_ctx;
@@ -3383,7 +3384,7 @@ out_state:
 	if (ret == -EDEADLK)
 		goto backoff;
 
-	drm_atomic_state_put(state);
+	drm_atomic_commit_put(state);
 out_ctx:
 	drm_modeset_drop_locks(&ctx);
 	drm_modeset_acquire_fini(&ctx);
@@ -3396,13 +3397,13 @@ out_ctx:
 	return;
 
 backoff:
-	drm_atomic_state_clear(state);
+	drm_atomic_commit_clear(state);
 	drm_modeset_backoff(&ctx);
 	SDE_EVT32(ret, SDE_EVTLOG_FUNC_CASE1);
 	goto retry;
 }
 
-static int _sde_kms_validate_vm_request(struct drm_atomic_state *state, struct sde_kms *sde_kms,
+static int _sde_kms_validate_vm_request(struct drm_atomic_commit *state, struct sde_kms *sde_kms,
 		enum sde_crtc_vm_req vm_req, bool vm_owns_hw)
 {
 	struct drm_crtc *crtc, *active_crtc = NULL, *global_active_crtc = NULL;
@@ -3500,7 +3501,7 @@ static int _sde_kms_validate_vm_request(struct drm_atomic_state *state, struct s
 }
 
 static int sde_kms_check_vm_request(struct msm_kms *kms,
-				    struct drm_atomic_state *state)
+				    struct drm_atomic_commit *state)
 {
 	struct sde_kms *sde_kms;
 	struct drm_crtc *crtc;
@@ -3585,7 +3586,7 @@ static int sde_kms_check_vm_request(struct msm_kms *kms,
 }
 
 static int sde_kms_check_secure_transition(struct msm_kms *kms,
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	struct sde_kms *sde_kms;
 	struct drm_device *dev;
@@ -3680,7 +3681,7 @@ static int sde_kms_check_secure_transition(struct msm_kms *kms,
 }
 
 static void sde_kms_vm_res_release(struct msm_kms *kms,
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	struct drm_crtc *crtc;
 	struct drm_crtc_state *new_cstate;
@@ -3712,7 +3713,7 @@ static void sde_kms_vm_res_release(struct msm_kms *kms,
 }
 
 static int sde_kms_check_cwb_concurreny(struct msm_kms *kms,
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	struct sde_kms *sde_kms;
 	struct drm_crtc *crtc;
@@ -3750,7 +3751,7 @@ static int sde_kms_check_cwb_concurreny(struct msm_kms *kms,
 }
 
 static int sde_kms_atomic_check(struct msm_kms *kms,
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	struct sde_kms *sde_kms;
 	struct drm_device *dev;
@@ -4054,7 +4055,7 @@ static int sde_kms_vm_trusted_cont_splash_res_init(struct sde_kms *sde_kms)
 
 static struct drm_display_mode *_sde_kms_get_splash_mode(
 		struct sde_kms *sde_kms, struct drm_connector *connector,
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	struct drm_display_mode *mode, *cur_mode = NULL;
 	struct drm_crtc *crtc;
@@ -4089,7 +4090,7 @@ static struct drm_display_mode *_sde_kms_get_splash_mode(
 }
 
 static int sde_kms_cont_splash_config(struct msm_kms *kms,
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	void *display;
 	struct dsi_display *dsi_display;
@@ -4404,7 +4405,7 @@ static int _sde_kms_null_commit(struct drm_device *dev,
 		struct drm_encoder *enc)
 {
 	struct drm_modeset_acquire_ctx ctx;
-	struct drm_atomic_state *state = NULL;
+	struct drm_atomic_commit *state = NULL;
 	int retry_cnt = 0;
 	int ret = 0;
 
@@ -4421,7 +4422,7 @@ retry:
 		goto end;
 	}
 
-	state = drm_atomic_state_alloc(dev);
+	state = drm_atomic_commit_alloc(dev);
 	if (!state) {
 		DRM_ERROR("failed to allocate atomic state, %d\n", ret);
 		goto end;
@@ -4439,7 +4440,7 @@ retry:
 
 end:
 	if (state)
-		drm_atomic_state_put(state);
+		drm_atomic_commit_put(state);
 
 	drm_modeset_drop_locks(&ctx);
 	drm_modeset_acquire_fini(&ctx);
@@ -4624,7 +4625,7 @@ static int sde_kms_pm_suspend(struct device *dev)
 	struct drm_connector *conn;
 	struct drm_encoder *enc;
 	struct drm_connector_list_iter conn_iter;
-	struct drm_atomic_state *state = NULL;
+	struct drm_atomic_commit *state = NULL;
 	struct sde_kms *sde_kms;
 	int ret = 0, num_crtcs = 0;
 
@@ -4664,7 +4665,7 @@ retry:
 
 	/* save current state for resume */
 	if (sde_kms->suspend_state)
-		drm_atomic_state_put(sde_kms->suspend_state);
+		drm_atomic_commit_put(sde_kms->suspend_state);
 	sde_kms->suspend_state = drm_atomic_helper_duplicate_state(ddev, &ctx);
 	if (IS_ERR_OR_NULL(sde_kms->suspend_state)) {
 		ret = PTR_ERR(sde_kms->suspend_state);
@@ -4674,7 +4675,7 @@ retry:
 	}
 
 	/* create atomic state to disable all CRTCs */
-	state = drm_atomic_state_alloc(ddev);
+	state = drm_atomic_commit_alloc(ddev);
 	if (!state) {
 		ret = -ENOMEM;
 		DRM_ERROR("failed to allocate crtc disable state, %d\n", ret);
@@ -4748,7 +4749,7 @@ retry:
 
 unlock:
 	if (state) {
-		drm_atomic_state_put(state);
+		drm_atomic_commit_put(state);
 		state = NULL;
 	}
 
@@ -4758,7 +4759,7 @@ unlock:
 	}
 
 	if ((ret || !num_crtcs) && sde_kms->suspend_state) {
-		drm_atomic_state_put(sde_kms->suspend_state);
+		drm_atomic_commit_put(sde_kms->suspend_state);
 		sde_kms->suspend_state = NULL;
 	}
 
@@ -4838,7 +4839,7 @@ retry:
 		if (ret < 0)
 			DRM_ERROR("failed to restore state, %d\n", ret);
 
-		drm_atomic_state_put(sde_kms->suspend_state);
+		drm_atomic_commit_put(sde_kms->suspend_state);
 		sde_kms->suspend_state = NULL;
 	}
 
@@ -5869,7 +5870,7 @@ void sde_kms_vm_trusted_resource_deinit(struct sde_kms *sde_kms)
 }
 
 int sde_kms_vm_trusted_resource_init(struct sde_kms *sde_kms,
-		struct drm_atomic_state *state)
+		struct drm_atomic_commit *state)
 {
 	struct drm_device *dev;
 	struct msm_drm_private *priv;

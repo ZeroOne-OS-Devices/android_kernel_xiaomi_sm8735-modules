@@ -407,8 +407,8 @@ static int __init_power_domains(struct msm_vidc_core *core)
 		d_vpr_h("%s: opp name %s\n", __func__, opp_tbl[cnt]);
 
 	/* populate opp power domains(for rails) */
-	rc = devm_pm_opp_attach_genpd(&core->pdev->dev, opp_tbl, &opp_vdevs);
-	rc = -EINVAL;
+	/* No platform of ours has an opp_tbl, and 7.3 dropped the call for it */
+	rc = -EOPNOTSUPP;
 	if (rc)
 		return rc;
 

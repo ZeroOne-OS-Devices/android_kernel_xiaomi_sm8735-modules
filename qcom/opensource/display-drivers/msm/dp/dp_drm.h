@@ -47,7 +47,7 @@ int dp_connector_config_hdr(struct drm_connector *connector,
  */
 int dp_connector_atomic_check(struct drm_connector *connector,
 	void *display,
-	struct drm_atomic_state *state);
+	struct drm_atomic_commit *state);
 
 /**
  * dp_connector_set_colorspace - callback to set new colorspace
@@ -96,7 +96,7 @@ int dp_connector_get_modes(struct drm_connector *connector,
  * Returns: Validity status for specified mode
  */
 enum drm_mode_status dp_connector_mode_valid(struct drm_connector *connector,
-		struct drm_display_mode *mode,
+		const struct drm_display_mode *mode,
 		void *display, const struct msm_resource_caps_info *avail_res);
 
 /**
@@ -202,7 +202,7 @@ static inline int dp_connector_config_hdr(struct drm_connector *connector,
 }
 
 static inline int dp_connector_atomic_check(struct drm_connector *connector,
-		void *display, struct drm_atomic_state *state)
+		void *display, struct drm_atomic_commit *state)
 {
 	return 0;
 }
@@ -236,7 +236,7 @@ static inline int dp_connector_get_modes(struct drm_connector *connector,
 
 static inline enum drm_mode_status dp_connector_mode_valid(
 		struct drm_connector *connector,
-		struct drm_display_mode *mode,
+		const struct drm_display_mode *mode,
 		void *display, const struct msm_resource_caps_info *avail_res)
 {
 	return MODE_OK;

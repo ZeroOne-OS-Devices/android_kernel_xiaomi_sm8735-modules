@@ -57,11 +57,11 @@
 #define RMIDEV_MAJOR_NUM 0
 
 static ssize_t rmidev_sysfs_data_show(struct file *data_file,
-		struct kobject *kobj, struct bin_attribute *attributes,
+		struct kobject *kobj, const struct bin_attribute *attributes,
 		char *buf, loff_t pos, size_t count);
 
 static ssize_t rmidev_sysfs_data_store(struct file *data_file,
-		struct kobject *kobj, struct bin_attribute *attributes,
+		struct kobject *kobj, const struct bin_attribute *attributes,
 		char *buf, loff_t pos, size_t count);
 
 static ssize_t rmidev_sysfs_open_store(struct device *dev,
@@ -222,7 +222,7 @@ exit:
 }
 
 static ssize_t rmidev_sysfs_data_show(struct file *data_file,
-		struct kobject *kobj, struct bin_attribute *attributes,
+		struct kobject *kobj, const struct bin_attribute *attributes,
 		char *buf, loff_t pos, size_t count)
 {
 	int retval;
@@ -284,7 +284,7 @@ exit:
 }
 
 static ssize_t rmidev_sysfs_data_store(struct file *data_file,
-		struct kobject *kobj, struct bin_attribute *attributes,
+		struct kobject *kobj, const struct bin_attribute *attributes,
 		char *buf, loff_t pos, size_t count)
 {
 	int retval;

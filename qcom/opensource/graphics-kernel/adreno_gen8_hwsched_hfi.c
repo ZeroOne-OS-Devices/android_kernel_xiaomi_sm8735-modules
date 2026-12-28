@@ -4,6 +4,7 @@
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  */
 
+#include <linux/qcom-dma-fence.h>
 #include <linux/iommu.h>
 #include <soc/qcom/msm_performance.h>
 
@@ -711,8 +712,7 @@ static void set_fence_signal_bit(struct adreno_device *adreno_dev,
 	char name[KGSL_FENCE_NAME_LEN];
 	char value[32] = "unknown";
 
-	if (fence->ops->timeline_value_str)
-		fence->ops->timeline_value_str(fence, value, sizeof(value));
+	kgsl_fence_timeline_value_str(fence, value, sizeof(value));
 
 	if (test_bit(DMA_FENCE_FLAG_SIGNALED_BIT, &fence->flags)) {
 		dev_err(GMU_PDEV_DEV(KGSL_DEVICE(adreno_dev)),
@@ -1101,7 +1101,7 @@ static void process_hw_fence_ack(struct adreno_device *adreno_dev, u32 received_
 
 	spin_unlock(&hfi->hw_fence.lock);
 
-	del_timer_sync(&hfi->hw_fence_timer);
+	timer_delete_sync(&hfi->hw_fence_timer);
 
 	/*
 	 * We need to handle the deferred context in another thread so that we can unblock the f2h
@@ -2878,8 +2878,7 @@ static int _submit_hw_fence(struct adreno_device *adreno_dev,
 			obj->seq_no =  fence->seqno;
 		}
 		trace_adreno_input_hw_fence(drawobj->context->id, obj->ctxt_id,
-			obj->seq_no, obj->flags, fence->ops->get_timeline_name ?
-			fence->ops->get_timeline_name(fence) : "unknown");
+			obj->seq_no, obj->flags, qcom_dma_fence_timeline_name(fence));
 
 		obj->header = FIELD_PREP(GENMASK(15, 0), sizeof(*obj) >> 2);
 		obj++;
@@ -3555,7 +3554,7 @@ int gen8_hwsched_send_recurring_cmdobj(struct adreno_device *adreno_dev,
 
 	if (test_bit(CMDOBJ_RECURRING_STOP, &cmdobj->priv)) {
 		adreno_hwsched_retire_cmdobj(hwsched, hwsched->recurring_cmdobj);
-		del_timer_sync(&hwsched->lsr_timer);
+		timer_delete_sync(&hwsched->lsr_timer);
 		hwsched->recurring_cmdobj = NULL;
 		if (active)
 			adreno_active_count_put(adreno_dev);

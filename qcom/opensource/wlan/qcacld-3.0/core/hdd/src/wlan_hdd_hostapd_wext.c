@@ -23,6 +23,7 @@
  * Linux Wireless Extensions Implementation
  */
 
+#include <linux/hex.h>
 #include "osif_sync.h"
 #include <wlan_hdd_hostapd_wext.h>
 #include <wlan_hdd_includes.h>

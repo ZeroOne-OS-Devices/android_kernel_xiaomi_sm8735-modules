@@ -4,6 +4,7 @@
  * Copyright (c) 2017-2021, The Linux Foundation. All rights reserved.
  */
 
+#include <drm/drm_print.h>
 #include <linux/vmalloc.h>
 #include <drm/msm_drm_pp.h>
 #include "sde_reg_dma.h"

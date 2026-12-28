@@ -152,9 +152,9 @@ WQ_HIGHPRI,(0xd2d+202-0xdf7));if(!mem_wq){pr_err(
 ,__func__);return-ENOMEM;}INIT_DELAYED_WORK(&pool_adjust_work,
 mem_update_pool_work);rc=rmnet_mem_nl_register();if(rc){pr_err(
 "\x25\x73\x28\x29\x3a\x20\x46\x61\x69\x6c\x65\x64\x20\x74\x6f\x20\x72\x65\x67\x69\x73\x74\x65\x72\x20\x67\x65\x6e\x65\x72\x69\x63\x20\x6e\x65\x74\x6c\x69\x6e\x6b\x20\x66\x61\x6d\x69\x6c\x79" "\n"
-,__func__);destroy_workqueue(mem_wq);mem_wq=NULL;return-ENOMEM;}hrtimer_init(&
-DATARMNET7bbd010c46,CLOCK_MONOTONIC,HRTIMER_MODE_REL);DATARMNET7bbd010c46.
-function=DATARMNET2c79fa7b83;return(0xd2d+202-0xdf7);}void __exit 
+,__func__);destroy_workqueue(mem_wq);mem_wq=NULL;return-ENOMEM;}hrtimer_setup(&
+DATARMNET7bbd010c46,
+DATARMNET2c79fa7b83,CLOCK_MONOTONIC,HRTIMER_MODE_REL);return(0xd2d+202-0xdf7);}void __exit 
 rmnet_mem_module_exit(void){rmnet_mem_nl_unregister();if(mem_wq){
 cancel_delayed_work_sync(&pool_adjust_work);drain_workqueue(mem_wq);
 destroy_workqueue(mem_wq);mem_wq=NULL;}rmnet_mem_free_all();}module_init(

@@ -1450,7 +1450,7 @@ static struct attribute_group attr_group = {
 };
 
 static ssize_t test_sysfs_data_read(struct file *data_file,
-		struct kobject *kobj, struct bin_attribute *attributes,
+		struct kobject *kobj, const struct bin_attribute *attributes,
 		char *buf, loff_t pos, size_t count);
 
 static struct bin_attribute test_report_data = {
@@ -2892,7 +2892,7 @@ exit:
 }
 
 static ssize_t test_sysfs_data_read(struct file *data_file,
-		struct kobject *kobj, struct bin_attribute *attributes,
+		struct kobject *kobj, const struct bin_attribute *attributes,
 		char *buf, loff_t pos, size_t count)
 {
 	int retval;
@@ -5121,8 +5121,7 @@ static int synaptics_rmi4_test_init(struct synaptics_rmi4_data *rmi4_data)
 			create_singlethread_workqueue("test_report_workqueue");
 	INIT_WORK(&f54->test_report_work, test_report_work);
 
-	hrtimer_init(&f54->watchdog, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	f54->watchdog.function = test_get_report_timeout;
+	hrtimer_setup(&f54->watchdog, test_get_report_timeout, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 	INIT_WORK(&f54->timeout_work, test_timeout_work);
 
 	mutex_init(&f54->status_mutex);

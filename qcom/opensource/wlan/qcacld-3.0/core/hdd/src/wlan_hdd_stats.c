@@ -24,6 +24,7 @@
  *
  */
 
+#include <linux/hex.h>
 #include "wlan_hdd_stats.h"
 #include "sme_api.h"
 #include "cds_sched.h"

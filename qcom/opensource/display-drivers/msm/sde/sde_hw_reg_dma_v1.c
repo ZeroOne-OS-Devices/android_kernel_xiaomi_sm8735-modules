@@ -4,6 +4,7 @@
  * Copyright (c) 2017-2021, The Linux Foundation. All rights reserved.
  */
 
+#include <drm/drm_print.h>
 #include <linux/iopoll.h>
 #include "sde_hw_mdss.h"
 #include "sde_hw_ctl.h"
@@ -1325,9 +1326,9 @@ free_aspace_cb:
 	msm_gem_address_space_unregister_cb(aspace,
 			sde_reg_dma_aspace_cb_locked, dma_buf);
 free_gem:
-	mutex_lock(&reg_dma[dpu_idx]->drm_dev->struct_mutex);
+	mutex_lock(&msm_struct_mutex);
 	msm_gem_free_object(dma_buf->buf);
-	mutex_unlock(&reg_dma[dpu_idx]->drm_dev->struct_mutex);
+	mutex_unlock(&msm_struct_mutex);
 fail:
 	kfree(dma_buf);
 	return ERR_PTR(rc);
@@ -1349,9 +1350,9 @@ static int dealloc_reg_dma_v1(struct sde_reg_dma_buffer *dma_buf, u32 dpu_idx)
 		msm_gem_put_iova(dma_buf->buf, 0);
 		msm_gem_address_space_unregister_cb(dma_buf->aspace,
 				sde_reg_dma_aspace_cb_locked, dma_buf);
-		mutex_lock(&reg_dma[dpu_idx]->drm_dev->struct_mutex);
+		mutex_lock(&msm_struct_mutex);
 		msm_gem_free_object(dma_buf->buf);
-		mutex_unlock(&reg_dma[dpu_idx]->drm_dev->struct_mutex);
+		mutex_unlock(&msm_struct_mutex);
 	}
 
 	kfree(dma_buf);

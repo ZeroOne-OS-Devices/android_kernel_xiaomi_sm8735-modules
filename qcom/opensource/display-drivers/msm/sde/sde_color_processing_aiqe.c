@@ -3,6 +3,7 @@
  * Copyright (c) 2023-2024 Qualcomm Innovation Center, Inc. All rights reserved.
  */
 
+#include <drm/drm_print.h>
 #include <drm/msm_drm_aiqe.h>
 #include "sde_kms.h"
 #include "sde_crtc.h"

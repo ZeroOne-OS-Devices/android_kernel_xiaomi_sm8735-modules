@@ -650,6 +650,18 @@ static long edp_pll_link_clk_round(struct clk_hw *hw, unsigned long rate,
 	return rate;
 }
 
+static int edp_pll_link_clk_round_determine(struct clk_hw *hw, struct clk_rate_request *req)
+{
+	long rate = edp_pll_link_clk_round(hw, req->rate, &req->best_parent_rate);
+
+	if (rate < 0)
+		return rate;
+
+	req->rate = rate;
+
+	return 0;
+}
+
 static unsigned long edp_pll_vco_div_clk_get_rate(struct dp_pll *pll)
 {
 	if (pll->vco_rate == DP_VCO_HSCLK_RATE_8100MHZDIV1000)
@@ -681,6 +693,18 @@ static long edp_pll_vco_div_clk_round(struct clk_hw *hw, unsigned long rate,
 			unsigned long *parent_rate)
 {
 	return edp_pll_vco_div_clk_recalc_rate(hw, *parent_rate);
+}
+
+static int edp_pll_vco_div_clk_round_determine(struct clk_hw *hw, struct clk_rate_request *req)
+{
+	long rate = edp_pll_vco_div_clk_round(hw, req->rate, &req->best_parent_rate);
+
+	if (rate < 0)
+		return rate;
+
+	req->rate = rate;
+
+	return 0;
 }
 
 static int edp_pll_vco_div_clk_set_rate(struct clk_hw *hw, unsigned long rate,
@@ -717,12 +741,12 @@ static int edp_pll_vco_div_clk_set_rate(struct clk_hw *hw, unsigned long rate,
 
 static const struct clk_ops edp_pll_link_clk_ops = {
 	.recalc_rate = edp_pll_link_clk_recalc_rate,
-	.round_rate = edp_pll_link_clk_round,
+	.determine_rate = edp_pll_link_clk_round_determine,
 };
 
 static const struct clk_ops edp_pll_vco_div_clk_ops = {
 	.recalc_rate = edp_pll_vco_div_clk_recalc_rate,
-	.round_rate = edp_pll_vco_div_clk_round,
+	.determine_rate = edp_pll_vco_div_clk_round_determine,
 	.set_rate = edp_pll_vco_div_clk_set_rate,
 };
 

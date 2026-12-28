@@ -3,6 +3,7 @@
  * Copyright (c) 2023 Qualcomm Innovation Center, Inc. All rights reserved.
  */
 
+#include <drm/drm_print.h>
 #include "sde_color_processing.h"
 #include "sde_kms.h"
 #include "sde_crtc.h"

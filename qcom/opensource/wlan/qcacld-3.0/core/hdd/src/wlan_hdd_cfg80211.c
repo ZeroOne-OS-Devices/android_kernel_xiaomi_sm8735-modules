@@ -33459,7 +33459,7 @@ static int wlan_hdd_cfg80211_tx_control_port(struct wiphy *wiphy,
 					     size_t len,
 					     const u8 *dest, const __be16 proto,
 					     bool unencrypted, int link_id,
-					     u64 *cookie)
+					     u64 cookie)
 {
 	struct hdd_adapter *adapter = WLAN_HDD_GET_PRIV_PTR(dev);
 
@@ -34332,6 +34332,64 @@ static void wlan_hdd_cfg80211_update_mgmt_frame_registrations(
 }
 #endif
 
+/* cfg80211 hands the key ops a wireless_dev now: ours work on its net_device */
+static int hdd_wdev_add_key(struct wiphy *wiphy, struct wireless_dev *wdev,
+			    int link_id, u8 key_index, bool pairwise,
+			    const u8 *mac_addr, struct key_params *params)
+{
+	if (!wdev->netdev)
+		return -EOPNOTSUPP;
+
+	return wlan_hdd_cfg80211_add_key(wiphy, wdev->netdev, link_id,
+					 key_index, pairwise, mac_addr, params);
+}
+
+static int hdd_wdev_get_key(struct wiphy *wiphy, struct wireless_dev *wdev,
+			    int link_id, u8 key_index, bool pairwise,
+			    const u8 *mac_addr, void *cookie,
+			    void (*callback)(void *cookie, struct key_params *))
+{
+	if (!wdev->netdev)
+		return -EOPNOTSUPP;
+
+	return wlan_hdd_cfg80211_get_key(wiphy, wdev->netdev, link_id,
+					 key_index, pairwise, mac_addr, cookie,
+					 callback);
+}
+
+static int hdd_wdev_del_key(struct wiphy *wiphy, struct wireless_dev *wdev,
+			    int link_id, u8 key_index, bool pairwise,
+			    const u8 *mac_addr)
+{
+	if (!wdev->netdev)
+		return -EOPNOTSUPP;
+
+	return wlan_hdd_cfg80211_del_key(wiphy, wdev->netdev, link_id,
+					 key_index, pairwise, mac_addr);
+}
+
+static int hdd_wdev_set_default_mgmt_key(struct wiphy *wiphy,
+					 struct wireless_dev *wdev,
+					 int link_id, u8 key_index)
+{
+	if (!wdev->netdev)
+		return -EOPNOTSUPP;
+
+	return wlan_hdd_set_default_mgmt_key(wiphy, wdev->netdev, link_id,
+					     key_index);
+}
+
+static int hdd_wdev_set_default_beacon_key(struct wiphy *wiphy,
+					   struct wireless_dev *wdev,
+					   int link_id, u8 key_index)
+{
+	if (!wdev->netdev)
+		return -EOPNOTSUPP;
+
+	return wlan_hdd_cfg80211_set_default_beacon_key(wiphy, wdev->netdev,
+							link_id, key_index);
+}
+
 static struct cfg80211_ops wlan_hdd_cfg80211_ops = {
 	.add_virtual_intf = wlan_hdd_add_virtual_intf,
 	.del_virtual_intf = wlan_hdd_del_virtual_intf,
@@ -34341,9 +34399,9 @@ static struct cfg80211_ops wlan_hdd_cfg80211_ops = {
 	.change_beacon = wlan_hdd_cfg80211_change_beacon,
 	.stop_ap = wlan_hdd_cfg80211_stop_ap,
 	.change_bss = wlan_hdd_cfg80211_change_bss,
-	.add_key = wlan_hdd_cfg80211_add_key,
-	.get_key = wlan_hdd_cfg80211_get_key,
-	.del_key = wlan_hdd_cfg80211_del_key,
+	.add_key = hdd_wdev_add_key,
+	.get_key = hdd_wdev_get_key,
+	.del_key = hdd_wdev_del_key,
 	.set_default_key = wlan_hdd_cfg80211_set_default_key,
 	.scan = wlan_hdd_cfg80211_scan,
 	.connect = wlan_hdd_cfg80211_connect,
@@ -34355,10 +34413,10 @@ static struct cfg80211_ops wlan_hdd_cfg80211_ops = {
 	.cancel_remain_on_channel = wlan_hdd_cfg80211_cancel_remain_on_channel,
 	.mgmt_tx = wlan_hdd_mgmt_tx,
 	.mgmt_tx_cancel_wait = wlan_hdd_cfg80211_mgmt_tx_cancel_wait,
-	.set_default_mgmt_key = wlan_hdd_set_default_mgmt_key,
+	.set_default_mgmt_key = hdd_wdev_set_default_mgmt_key,
 #if defined (CFG80211_BIGTK_CONFIGURATION_SUPPORT) || \
 	    (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 7, 0))
-	.set_default_beacon_key = wlan_hdd_cfg80211_set_default_beacon_key,
+	.set_default_beacon_key = hdd_wdev_set_default_beacon_key,
 #endif
 	.set_txq_params = wlan_hdd_set_txq_params,
 	.dump_station = wlan_hdd_cfg80211_dump_station,

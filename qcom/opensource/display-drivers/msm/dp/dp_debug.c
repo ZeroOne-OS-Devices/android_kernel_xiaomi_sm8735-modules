@@ -4,6 +4,7 @@
  * Copyright (c) 2017-2021, The Linux Foundation. All rights reserved.
  */
 
+#include <drm/drm_print.h>
 #include <linux/debugfs.h>
 #include <linux/slab.h>
 #include <linux/version.h>

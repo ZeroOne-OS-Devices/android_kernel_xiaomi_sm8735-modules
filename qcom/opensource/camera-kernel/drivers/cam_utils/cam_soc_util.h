@@ -7,6 +7,7 @@
 #ifndef _CAM_SOC_UTIL_H_
 #define _CAM_SOC_UTIL_H_
 
+#include <linux/devm_gpio_compat.h>
 #include <linux/version.h>
 #include <linux/types.h>
 #include <linux/slab.h>

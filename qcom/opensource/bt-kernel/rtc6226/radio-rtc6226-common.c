@@ -2323,6 +2323,52 @@ static const struct v4l2_file_operations rtc6226_fops = {
 	.release		= rtc6226_fops_release,
 };
 
+/* The core only knows the extended ops now: walk the list one by one */
+static int rtc6226_vidioc_g_ext_ctrls_one(struct file *file, void *priv,
+		struct v4l2_ext_controls *ctrls)
+{
+	unsigned int i;
+	int ret;
+
+	for (i = 0; i < ctrls->count; i++) {
+		struct v4l2_control ctrl = {
+			.id = ctrls->controls[i].id,
+			.value = ctrls->controls[i].value,
+		};
+
+		ret = rtc6226_vidioc_g_ctrl(file, priv, &ctrl);
+		if (ret < 0) {
+			ctrls->error_idx = i;
+			return ret;
+		}
+		ctrls->controls[i].value = ctrl.value;
+	}
+
+	return 0;
+}
+
+static int rtc6226_vidioc_s_ext_ctrls_one(struct file *file, void *priv,
+		struct v4l2_ext_controls *ctrls)
+{
+	unsigned int i;
+	int ret;
+
+	for (i = 0; i < ctrls->count; i++) {
+		struct v4l2_control ctrl = {
+			.id = ctrls->controls[i].id,
+			.value = ctrls->controls[i].value,
+		};
+
+		ret = rtc6226_vidioc_s_ctrl(file, priv, &ctrl);
+		if (ret < 0) {
+			ctrls->error_idx = i;
+			return ret;
+		}
+	}
+
+	return 0;
+}
+
 /*
  * rtc6226_ioctl_ops - video device ioctl operations
  */
@@ -2332,8 +2378,8 @@ const struct v4l2_ioctl_ops rtc6226_ioctl_ops = {
 	.vidioc_g_audio             =   rtc6226_vidioc_g_audio,
 	.vidioc_g_tuner             =   rtc6226_vidioc_g_tuner,
 	.vidioc_s_tuner             =   rtc6226_vidioc_s_tuner,
-	.vidioc_g_ctrl              =   rtc6226_vidioc_g_ctrl,
-	.vidioc_s_ctrl              =   rtc6226_vidioc_s_ctrl,
+	.vidioc_g_ext_ctrls         =   rtc6226_vidioc_g_ext_ctrls_one,
+	.vidioc_s_ext_ctrls         =   rtc6226_vidioc_s_ext_ctrls_one,
 	.vidioc_g_frequency         =   rtc6226_vidioc_g_frequency,
 	.vidioc_s_frequency         =   rtc6226_vidioc_s_frequency,
 	.vidioc_s_hw_freq_seek      =   rtc6226_vidioc_s_hw_freq_seek,

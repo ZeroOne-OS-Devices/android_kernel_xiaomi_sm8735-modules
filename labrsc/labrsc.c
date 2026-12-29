@@ -3,6 +3,7 @@
 #include <linux/kthread.h>
 #include <linux/delay.h>
 #include <linux/io.h>
+#include <linux/kprobes.h>
 #define DRV 0x217a20000UL
 static void __iomem *b, *gic; static struct task_struct *t; static unsigned long n;
 static int run(void *x)
@@ -25,13 +26,36 @@ static int run(void *x)
 			writel(0, tcs + 0x04); writel(0, tcs + 0x08); n++;
 			if (!(n % 100)) pr_info("labrsc: %lu requests answered\n", n);
 		}
-		usleep_range(20, 50);
+		cond_resched(); cpu_relax();
 		{ static unsigned long l; if (time_after(jiffies, l + 20*HZ)) { l = jiffies; pr_info("labrsc: idle, answered %lu, control %x %x %x %x %x %x %x %x\n", n, readl(tcs+0x24), readl(tcs+672+0x24), readl(tcs+672*2+0x24), readl(tcs+672*3+0x24), readl(tcs+672*4+0x24), readl(tcs+672*5+0x24), readl(tcs+672*6+0x24), readl(tcs+672*7+0x24)); } }
 	}
 	return 0;
 }
+/* The emulator's interrupt controller has 224 lines, the phone's 988 and more: let the drivers have the others too */
+static int type_ret(struct kretprobe_instance *ri, struct pt_regs *regs) { regs->regs[0] = 0; return 0; }
+static struct kretprobe rp = { .kp.symbol_name = "__irq_set_trigger", .handler = type_ret, .maxactive = 64 };
+/* The display and camera resource managers wait for an interrupt that never comes here: done at once */
+#include <linux/completion.h>
+#include <soc/qcom/crm.h>
+struct crm_sw_votes {
+	struct crm_cmd cmd;
+	struct completion compl;
+	bool in_progress;
+	wait_queue_head_t wait;
+};
+static int crm_wait(struct kprobe *p, struct pt_regs *regs)
+{
+	struct completion *c = (void *)regs->regs[0]; char b[96];
+	if ((unsigned long)c < PAGE_OFFSET) return 0;
+	snprintf(b, sizeof(b), "%ps", (void *)regs->regs[30]);
+	if (strstr(b, "crm_v2")) { container_of(c, struct crm_sw_votes, compl)->in_progress = false; complete(c); }
+	return 0;
+}
+static struct kprobe cw = { .symbol_name = "wait_for_completion_timeout", .pre_handler = crm_wait };
 static int __init in(void)
 {
+	pr_info("labrsc: crm wait probe %d\n", register_kprobe(&cw));
+	pr_info("labrsc: gic_set_type probe %d\n", register_kretprobe(&rp));
 	b = ioremap(DRV, 0x10000); gic = ioremap(0x08000000, 0x10000);
 	if (!b || !gic) return -ENOMEM;
 	{ int i; for (i = 0; i < 8; i++) writel(1, b + 0xd00 + 672 * i + 0x28); }

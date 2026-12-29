@@ -9120,31 +9120,42 @@ static int ipa3_lan_poll(struct napi_struct *napi, int budget)
 	return rcvd_pkts;
 }
 
-static inline void ipa3_enable_napi_netdev(void)
+static inline int ipa3_enable_napi_netdev(void)
 {
 	if (ipa3_ctx->lan_rx_napi_enable || ipa3_ctx->tx_napi_enable) {
-		init_dummy_netdev(&ipa3_ctx->generic_ndev);
+		/* 7.3 no longer sets up an embedded one: its NAPI list stays empty */
+		ipa3_ctx->generic_ndev = alloc_netdev_dummy(0);
+		if (!ipa3_ctx->generic_ndev) {
+			ipa3_ctx->lan_rx_napi_enable = false;
+			ipa3_ctx->tx_napi_enable = false;
+			return -ENOMEM;
+		}
 		if(ipa3_ctx->lan_rx_napi_enable) {
 #if (LINUX_VERSION_CODE > KERNEL_VERSION(6, 0, 14))
 			netif_napi_add(
-				&ipa3_ctx->generic_ndev,
+				ipa3_ctx->generic_ndev,
 				&ipa3_ctx->napi_lan_rx,
 				ipa3_lan_poll);
 #else
 			netif_napi_add(
-				&ipa3_ctx->generic_ndev,
+				ipa3_ctx->generic_ndev,
 				&ipa3_ctx->napi_lan_rx,
 				ipa3_lan_poll,
 				NAPI_WEIGHT);
 #endif
 		}
 	}
+	return 0;
 }
 
 static inline void ipa3_disable_napi_netdev(void)
 {
 	if (ipa3_ctx->lan_rx_napi_enable)
 		netif_napi_del(&ipa3_ctx->napi_lan_rx);
+	if (ipa3_ctx->generic_ndev) {
+		free_netdev(ipa3_ctx->generic_ndev);
+		ipa3_ctx->generic_ndev = NULL;
+	}
 }
 
 static u32 get_tx_wrapper_cache_size(u32 cache_size)

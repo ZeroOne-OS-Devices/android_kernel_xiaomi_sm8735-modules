@@ -33,6 +33,9 @@
 #include "qmi.h"
 #include "debug.h"
 #include "genl.h"
+#if IS_ENABLED(CONFIG_MI_HARDWARE_ID)
+#include "hwid.h"
+#endif
 
 #define WLFW_SERVICE_WCN_INS_ID_V01	3
 #define WLFW_SERVICE_INS_ID_V01		0
@@ -1180,6 +1183,40 @@ static int icnss_get_bdf_file_name(struct icnss_priv *priv,
 	return ret;
 }
 
+/*
+ * Xiaomi puts the radio data of each board in the firmware under a name of its
+ * own. The plain names hold the data of Qualcomm's reference board, with power
+ * tables that are not made for this one and with older country rules (Indonesia
+ * at 20 MHz on 5 GHz, several countries without 6 GHz). Returns the name for
+ * this board, or NULL to use the plain one.
+ */
+static const char *icnss_get_board_file_name(struct icnss_priv *priv,
+					     u32 bdf_type)
+{
+#if IS_ENABLED(CONFIG_MI_HARDWARE_ID)
+	if (get_hw_version_platform() != HARDWARE_PROJECT_O10U)
+		return NULL;
+
+	if (bdf_type == ICNSS_BDF_REGDB)
+		return "regdb_xiaomi.bin";
+
+	/* A board id other than 0xFF has a file of its own */
+	if (bdf_type != ICNSS_BDF_ELF || priv->board_id != 0xFF)
+		return NULL;
+
+	switch (get_hw_country_version()) {
+	case CountryGlobal:
+		return "bd_o10ugl.elf";
+	case CountryIndia:
+		return "bd_o10uin.elf";
+	default:
+		return "bd_o10u.elf";
+	}
+#else
+	return NULL;
+#endif
+}
+
 static char *icnss_bdf_type_to_str(enum icnss_bdf_type bdf_type)
 {
 	switch (bdf_type) {
@@ -1200,6 +1237,7 @@ int icnss_wlfw_bdf_dnld_send_sync(struct icnss_priv *priv, u32 bdf_type)
 	struct wlfw_bdf_download_resp_msg_v01 *resp;
 	struct qmi_txn txn;
 	char filename[ICNSS_MAX_FILE_NAME];
+	const char *board_file;
 	const struct firmware *fw_entry = NULL;
 	const u8 *temp;
 	unsigned int remaining;
@@ -1218,6 +1256,18 @@ int icnss_wlfw_bdf_dnld_send_sync(struct icnss_priv *priv, u32 bdf_type)
 		return -ENOMEM;
 	}
 
+	board_file = icnss_get_board_file_name(priv, bdf_type);
+	if (board_file) {
+		icnss_add_fw_prefix_name(priv, filename, (char *)board_file);
+		ret = firmware_request_nowarn(&fw_entry, filename,
+					      &priv->pdev->dev);
+		if (!ret)
+			goto download;
+
+		icnss_pr_info("No %s, using the default %s\n", filename,
+			      icnss_bdf_type_to_str(bdf_type));
+	}
+
 	ret = icnss_get_bdf_file_name(priv, bdf_type,
 				      filename, sizeof(filename));
 	if (ret)
@@ -1230,11 +1280,12 @@ int icnss_wlfw_bdf_dnld_send_sync(struct icnss_priv *priv, u32 bdf_type)
 		goto err_req_fw;
 	}
 
+download:
 	temp = fw_entry->data;
 	remaining = fw_entry->size;
 
-	icnss_pr_dbg("Downloading %s: %s, size: %u\n",
-		     icnss_bdf_type_to_str(bdf_type), filename, remaining);
+	icnss_pr_info("Downloading %s: %s, size: %u\n",
+		      icnss_bdf_type_to_str(bdf_type), filename, remaining);
 
 	while (remaining) {
 		req->valid = 1;

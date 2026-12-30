@@ -1217,6 +1217,176 @@ static const char *icnss_get_board_file_name(struct icnss_priv *priv,
 #endif
 }
 
+/*
+ * regdb_xiaomi.bin holds the Wi-Fi rules of every country. All 16-bit words of
+ * the file XOR to 0xffff.
+ */
+#define REGDB_SIZE		24278
+#define REGDB_COUNTRIES		0x0002
+#define REGDB_COUNTRIES_END	0x1b82
+#define REGDB_6G		0x53a6
+#define REGDB_6G_END		0x584e
+#define REGDB_BW_320		5
+
+struct icnss_regdb_country {
+	__le16 code;
+	__le16 domain_pair;
+	u8 domain_6g;
+	char name[3];	/* the country code, but "J15" for a Japanese variant */
+	char alpha2[3];
+	u8 max_bw_2g;
+	u8 max_bw_5g;
+	u8 max_bw_6g;
+	__le16 phymode;
+} __packed;
+
+/* Rule sets for access points (hotspot) and for joining one, 0 = not allowed */
+struct icnss_regdb_6g {
+	u8 id;
+	u8 ap_standard;
+	u8 ap_indoor;
+	u8 ap_very_low;
+	u8 client_standard[2];
+	u8 client_indoor[2];
+	u8 client_very_low[2];
+	u8 pad[2];
+} __packed;
+
+/* 5945-6425 MHz, 23 dBm indoors and 14 dBm very low power, as in Europe */
+#define REGDB_6G_EUROPE		0x02
+/* The same, indoor only */
+#define REGDB_6G_INDOOR		0x0d
+/* Ours: as Europe, but a hotspot only with very low power */
+#define REGDB_6G_LOW_HOTSPOT	0xaf
+
+/*
+ * Countries that have opened 5925-6425 MHz for Wi-Fi, but are still closed in
+ * Xiaomi's file. Taken from wireless-regdb, the rules used by Linux. Indonesia
+ * allows indoor access points only on mains power, so not from a phone. Not
+ * here on purpose: India wants a new approval of the device first, Iraq and
+ * Paraguay have lower limits than these rule sets.
+ */
+static const struct {
+	char alpha2[3];
+	u8 domain_6g;
+} icnss_regdb_open_6g[] = {
+	{ "GE", REGDB_6G_EUROPE },
+	{ "ID", REGDB_6G_LOW_HOTSPOT },
+	{ "KZ", REGDB_6G_INDOOR },
+	{ "TN", REGDB_6G_EUROPE },
+	{ "UA", REGDB_6G_EUROPE },
+	{ "VN", REGDB_6G_EUROPE },
+	{ "WF", REGDB_6G_EUROPE },
+};
+
+static u16 icnss_regdb_xor(const u8 *data)
+{
+	const __le16 *word = (const __le16 *)data;
+	u16 sum = 0;
+	int i;
+
+	for (i = 0; i < REGDB_SIZE / 2; i++)
+		sum ^= le16_to_cpu(word[i]);
+
+	return sum;
+}
+
+/*
+ * Adds the countries above to @data, a copy of the file. Returns false and
+ * leaves the copy unusable when the file is not laid out as expected.
+ */
+static bool icnss_regdb_add_6g(u8 *data, size_t size)
+{
+	struct icnss_regdb_6g *set, *europe = NULL, *indoor = NULL, *free = NULL;
+	struct icnss_regdb_country *country;
+	__le16 *checksum = (__le16 *)data;
+	int i, added = 0;
+
+	if (size != REGDB_SIZE || icnss_regdb_xor(data) != 0xffff)
+		return false;
+
+	for (set = (struct icnss_regdb_6g *)(data + REGDB_6G);
+	     (u8 *)(set + 1) <= data + REGDB_6G_END; set++) {
+		if (!set->id) {
+			free = set;
+			break;
+		}
+		if (set->id == REGDB_6G_EUROPE)
+			europe = set;
+		else if (set->id == REGDB_6G_INDOOR)
+			indoor = set;
+		else if (set->id == REGDB_6G_LOW_HOTSPOT)
+			return false;
+	}
+
+	if (!europe || !indoor || !free || memchr_inv(free, 0, sizeof(*free)) ||
+	    !europe->ap_very_low || !europe->client_indoor[0] ||
+	    !europe->client_very_low[0])
+		return false;
+
+	*free = *europe;
+	free->id = REGDB_6G_LOW_HOTSPOT;
+	free->ap_indoor = 0;
+
+	for (country = (struct icnss_regdb_country *)(data + REGDB_COUNTRIES);
+	     (u8 *)(country + 1) <= data + REGDB_COUNTRIES_END &&
+	     country->name[0]; country++) {
+		if (!country->alpha2[0] || !country->alpha2[1] ||
+		    country->alpha2[2])
+			return false;
+		if (country->domain_6g)
+			continue;
+
+		for (i = 0; i < ARRAY_SIZE(icnss_regdb_open_6g); i++) {
+			if (memcmp(country->name, icnss_regdb_open_6g[i].alpha2,
+				   sizeof(country->name)))
+				continue;
+			country->domain_6g = icnss_regdb_open_6g[i].domain_6g;
+			country->max_bw_6g = REGDB_BW_320;
+			added++;
+			break;
+		}
+	}
+
+	*checksum = 0;
+	*checksum = cpu_to_le16(icnss_regdb_xor(data) ^ 0xffff);
+
+	icnss_pr_info("6 GHz opened for %d more countries\n", added);
+	return true;
+}
+
+/*
+ * Returns the changed rules, or NULL to send the file as it is. The chip gets
+ * the file again on every start: once it crashed with our rules, it keeps
+ * Xiaomi's until the phone restarts.
+ */
+static u8 *icnss_regdb_get_changed(struct icnss_priv *priv,
+				   const struct firmware *fw)
+{
+	static int crashes = -1;
+	u8 *data;
+
+	if (crashes >= 0 && crashes != priv->stats.recovery.root_pd_crash) {
+		icnss_pr_info("Crashed before, country rules sent as they are\n");
+		return NULL;
+	}
+
+	data = kmemdup(fw->data, fw->size, GFP_KERNEL);
+	if (!data)
+		return NULL;
+
+	if (!icnss_regdb_add_6g(data, fw->size)) {
+		icnss_pr_info("Unknown country rules, sent as they are\n");
+		kfree(data);
+		return NULL;
+	}
+
+	if (crashes < 0)
+		crashes = priv->stats.recovery.root_pd_crash;
+
+	return data;
+}
+
 static char *icnss_bdf_type_to_str(enum icnss_bdf_type bdf_type)
 {
 	switch (bdf_type) {
@@ -1239,6 +1409,7 @@ int icnss_wlfw_bdf_dnld_send_sync(struct icnss_priv *priv, u32 bdf_type)
 	char filename[ICNSS_MAX_FILE_NAME];
 	const char *board_file;
 	const struct firmware *fw_entry = NULL;
+	u8 *regdb = NULL;
 	const u8 *temp;
 	unsigned int remaining;
 	int ret = 0;
@@ -1261,8 +1432,11 @@ int icnss_wlfw_bdf_dnld_send_sync(struct icnss_priv *priv, u32 bdf_type)
 		icnss_add_fw_prefix_name(priv, filename, (char *)board_file);
 		ret = firmware_request_nowarn(&fw_entry, filename,
 					      &priv->pdev->dev);
-		if (!ret)
+		if (!ret) {
+			if (bdf_type == ICNSS_BDF_REGDB)
+				regdb = icnss_regdb_get_changed(priv, fw_entry);
 			goto download;
+		}
 
 		icnss_pr_info("No %s, using the default %s\n", filename,
 			      icnss_bdf_type_to_str(bdf_type));
@@ -1281,7 +1455,7 @@ int icnss_wlfw_bdf_dnld_send_sync(struct icnss_priv *priv, u32 bdf_type)
 	}
 
 download:
-	temp = fw_entry->data;
+	temp = regdb ? regdb : fw_entry->data;
 	remaining = fw_entry->size;
 
 	icnss_pr_info("Downloading %s: %s, size: %u\n",
@@ -1348,6 +1522,7 @@ download:
 		req->seg_id++;
 	}
 
+	kfree(regdb);
 	release_firmware(fw_entry);
 
 	kfree(req);
@@ -1355,6 +1530,13 @@ download:
 	return 0;
 
 err_send:
+	if (regdb) {
+		/* The chip did not take our rules, give it Xiaomi's */
+		kfree(regdb);
+		regdb = NULL;
+		memset(req, 0, sizeof(*req));
+		goto download;
+	}
 	release_firmware(fw_entry);
 err_req_fw:
 	if (bdf_type != ICNSS_BDF_REGDB)
